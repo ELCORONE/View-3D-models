@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D STL Viewer</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            z-index: 1000;
+            min-width: 220px;
+            backdrop-filter: blur(5px);
+            border: 1px solid #444;
+        }
+        
+        #info-panel h3 {
+            margin: 0 0 10px 0;
+            color: #ffaa00;
+            font-size: 16px;
+        }
+        
+        #info-panel p {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            z-index: 1000;
+            width: 260px;
+            backdrop-filter: blur(5px);
+            border: 1px solid #444;
+        }
+        
+        #controls h3 {
+            margin: 0 0 10px 0;
+            color: #ffaa00;
+            font-size: 16px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+        
+        .control-group {
+            margin: 10px 0;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #ccc;
+            font-size: 13px;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-input-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+        
+        .file-input-button:hover {
+            background: #45a049;
+        }
+        
+        #file-name {
+            margin-top: 5px;
+            font-size: 11px;
+            color: #aaa;
+            word-break: break-all;
+        }
+        
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            margin-top: 5px;
+        }
+        
+        .button-grid button {
+            padding: 8px 5px;
+            font-size: 12px;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        button.danger {
+            background: #f44336;
+        }
+        
+        button.danger:hover {
+            background: #da190b;
+        }
+        
+        button.primary {
+            background: #2196F3;
+        }
+        
+        button.primary:hover {
+            background: #0b7dda;
+        }
+        
+        #measurement-mode {
+            background: #4CAF50;
+        }
+        
+        #measurement-mode.active {
+            background: #f44336;
+        }
+        
+        #measurement-info {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            border: 1px solid #444;
+            min-width: 140px;
+            font-size: 13px;
+        }
+        
+        #measurement-info h4 {
+            margin: 0 0 8px 0;
+            color: #ffaa00;
+            font-size: 14px;
+        }
+        
+        #distance {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffaa00;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 4px 8px;
+            font-size: 13px;
+        }
+        
+        .stats .label {
+            color: #888;
+        }
+        
+        .stats .value {
+            color: #fff;
+            font-weight: bold;
+            text-align: right;
+        }
+        
+        #color-picker {
+            width: 100%;
+            height: 35px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="info-panel">
+        <h3>Информация о детали</h3>
+        <div class="stats">
+            <span class="label">Размер X:</span>
+            <span class="value" id="size-x">0.00 мм</span>
+            
+            <span class="label">Размер Y:</span>
+            <span class="value" id="size-y">0.00 мм</span>
+            
+            <span class="label">Размер Z:</span>
+            <span class="value" id="size-z">0.00 мм</span>
+            
+            <span class="label">Объем:</span>
+            <span class="value" id="volume">0.00 мм³</span>
+            
+            <span class="label">Площадь:</span>
+            <span class="value" id="area">0.00 мм²</span>
+            
+            <span class="label">Треугольники:</span>
+            <span class="value" id="triangles">0</span>
+            
+            <span class="label">Вершины:</span>
+            <span class="value" id="vertices">0</span>
+        </div>
+    </div>
+    
+    <div id="controls">
+        <h3>Управление</h3>
+        
+        <div class="control-group">
+            <label>Выбор STL файла:</label>
+            <div class="file-input-wrapper">
+                <div class="file-input-button" id="file-input-button">Выбрать файл</div>
+                <input type="file" id="stl-file" accept=".stl,.STL" />
+            </div>
+            <div id="file-name">Файл не выбран</div>
+        </div>
+        
+        <div class="control-group">
+            <label>Цвет детали:</label>
+            <input type="color" id="color-picker" value="#00aaaa">
+        </div>
+        
+        <div class="control-group">
+            <label>Инструменты:</label>
+            <div class="button-grid">
+                <button id="screenshot">📸 Скриншот</button>
+                <button id="measurement-mode">📏 Линейка</button>
+                <button id="reset-camera">🔄 Сброс камеры</button>
+                <button id="wireframe-toggle">🔲 Каркас</button>
+            </div>
+        </div>
+		<div class="control-group">
+    <label>Поворот модели:</label>
+    <div class="button-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+        <button id="rotate-x" class="primary" title="Повернуть вокруг X">↻ X</button>
+        <button id="rotate-y" class="primary" title="Повернуть вокруг Y">↻ Y</button>
+        <button id="rotate-z" class="primary" title="Повернуть вокруг Z">↻ Z</button>
+        <button id="reset-rotation" class="danger" title="Сбросить поворот">↺</button>
+    </div>
+	<div class="control-group">
+    <label>Анимация:</label>
+    <div class="button-grid" style="grid-template-columns: 1fr;">
+        <button id="create-gif" class="primary">🎥 Создать GIF (360°)</button>
+    </div>
+</div>
+</div>
+    </div>
+    
+    <div id="measurement-info">
+        <h4>Режим измерения</h4>
+        <div>Расстояние: <span id="distance">0.00</span> мм</div>
+        <div style="font-size: 11px; color: #aaa; margin-top: 5px;">Кликните на модель дважды</div>
+    </div>
+    
+    <!-- Подключение библиотек -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/gif.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
